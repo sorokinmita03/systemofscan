@@ -1,4 +1,5 @@
 const $=s=>document.querySelector(s), cloud=Boolean(CONFIG.url && CONFIG.key);
+ZXingWASM.prepareZXingModule({overrides:{locateFile:path=>path.endsWith('.wasm')?'zxing_reader.wasm':path}});
 const url=new URL(location.href);
 let room=url.searchParams.get('room');
 if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(room||'')){room=crypto.randomUUID();url.searchParams.set('room',room);history.replaceState(null,'',url)}
@@ -50,10 +51,10 @@ async function startFace(code){
 $('#face').onclick=()=>check(faceCode,'face');
 let pending='',busy=false,stream,session=0;
 function stop(){session++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').hidden=true;$('#camera').textContent='Включить камеру'}
-async function check(raw,action='scan'){if(busy)return;busy=true;stop();document.querySelector("#face").hidden=true;const code=/^DEMO-[A-F]$/.test(raw)?raw:'UNKNOWN';$('#pass').hidden=true;pending='';try{const result=await eventAPI(action,code);$('#decision').textContent=labels[result];$('#message').textContent=reasons[result]||'';if(result==='bio')startFace(code);if(result==='ready'){pending=code;$('#pass').hidden=false}}catch(e){$('#decision').textContent='Проверка недоступна';$('#message').textContent=e.message}finally{busy=false}}
+async function check(raw,action='scan'){if(busy)return;busy=true;stop();document.querySelector("#face").hidden=true;const code=boardingCode(raw)||(/^DEMO-[A-F]$/.test(raw)?raw:'UNKNOWN');$('#pass').hidden=true;pending='';try{const result=await eventAPI(action,code);$('#decision').textContent=labels[result];$('#message').textContent=reasons[result]||'';if(result==='bio')startFace(code);if(result==='ready'){pending=code;$('#pass').hidden=false}}catch(e){$('#decision').textContent='Проверка недоступна';$('#message').textContent=e.message}finally{busy=false}}
 $('form').onsubmit=e=>{e.preventDefault();check($('#code').value.trim().toUpperCase())};
 $('#pass').onclick=()=>check(pending,'pass');
-$('#camera').onclick=async()=>{if(busy)return;if(stream){stop();return}const id=++session;try{const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(id!==session){media.getTracks().forEach(t=>t.stop());return}stream=media;const v=$('video');v.srcObject=media;v.hidden=false;await v.play();$('#camera').textContent='Остановить камеру';const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});function frame(){if(session!==id)return;if(v.readyState>=2){c.width=Math.min(v.videoWidth,720);c.height=Math.round(v.videoHeight*c.width/v.videoWidth);ctx.drawImage(v,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height),qr=jsQR(pixels.data,c.width,c.height);if(qr){check(qr.data);return}}setTimeout(frame,150)}frame()}catch{stop();$('#message').textContent='Откройте страницу по HTTPS и разрешите доступ к камере. Можно ввести код вручную.'}};
+$('#camera').onclick=async()=>{if(busy)return;if(stream){stop();return}const id=++session;try{const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(id!==session){media.getTracks().forEach(t=>t.stop());return}stream=media;const v=$('video');v.srcObject=media;v.hidden=false;await v.play();$('#camera').textContent='Остановить камеру';const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});async function frame(){if(session!==id)return;if(v.readyState>=2){c.width=Math.min(v.videoWidth,1280);c.height=Math.round(v.videoHeight*c.width/v.videoWidth);ctx.drawImage(v,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height);try{const results=await ZXingWASM.readBarcodes(pixels,{formats:['PDF417'],tryHarder:true});if(results.length){check(results[0].text);return}}catch(e){stop();$('#message').textContent='Не удалось запустить распознавание PDF417. Обновите страницу.';return}}setTimeout(frame,300)}frame()}catch{stop();$('#message').textContent='Откройте страницу по HTTPS и разрешите доступ к камере. Можно ввести код вручную.'}};
 let refreshing=false;
 async function refresh(){if($('#inspector').hidden||refreshing)return;refreshing=true;try{const events=await eventAPI('list');$('#log').replaceChildren();for(const e of events){const row=document.createElement('div');row.className='row';for(const val of [new Date(e.at).toLocaleTimeString('ru'),e.code,labels[e.status]]){const el=document.createElement('span');el.textContent=val;row.append(el)}$('#log').append(row)}$('#sync').textContent=events.length?'Обновлено в '+new Date().toLocaleTimeString('ru'):'Пока нет событий. Отсканируйте карточку.'}catch(e){$('#sync').textContent=e.message}finally{refreshing=false}}
 function route(){stop();const manual=location.hash==='#manual';const inspect=manual||location.hash==='#inspector';if(manual){$('#manual').hidden=false;$('#review').setAttribute('aria-expanded','true')}$('#scanner').hidden=inspect||manual;$('#inspector').hidden=!inspect;refresh()}
@@ -71,6 +72,9 @@ $('#fresh').onclick=async()=>{
 };
 $('#mode').textContent=cloud?'Общий журнал Supabase · учебные данные':'Локальный режим · журнал доступен только в этом браузере. Для двух устройств подключите Supabase.';
 window.onhashchange=route;window.addEventListener('pagehide',stop);route();setInterval(refresh,8000);
+
+
+
 
 
 
