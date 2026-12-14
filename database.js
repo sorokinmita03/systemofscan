@@ -38,7 +38,8 @@ function catalog(){
  }
  if(!root.childElementCount)root.textContent='По этому ФИО талонов не найдено.'
 }
-async function reloadAccess(){try{const next=await eventAPI('states');if(JSON.stringify(next)!==JSON.stringify(access)){access=next;catalog();renderManual()}$('#dbmsg').textContent=''}catch{access={};catalog();renderManual();$('#dbmsg').textContent='Права недоступны. Проверьте подключение и обновление базы.'}}
-$('#find').oninput=catalog;catalog();reloadAccess();setInterval(()=>{if(["#manual","#inspector"].includes(location.hash))reloadAccess()},2500);
+let reloadingAccess=false;
+async function reloadAccess(){if(reloadingAccess)return;reloadingAccess=true;try{const next=await eventAPI('states');if(JSON.stringify(next)!==JSON.stringify(access)){access=next;catalog();renderManual()}$('#dbmsg').textContent=''}catch(e){$('#dbmsg').textContent=e.message}finally{reloadingAccess=false}}
+$('#find').oninput=catalog;catalog();reloadAccess();setInterval(()=>{if(["#manual","#inspector"].includes(location.hash))reloadAccess()},8000);
 
 
