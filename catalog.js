@@ -7,8 +7,8 @@ const cards=[
  {code:'DEMO-A',name:'Соколова Анна Павловна',passport:'УЧ-000001',seat:'12A',flight:0,bio:'match'},
  {code:'DEMO-B',name:'Орлов Максим Сергеевич',passport:'УЧ-000002',seat:'12B',flight:1,bio:'match'},
  {code:'DEMO-C',name:'Волкова Елена Игоревна',passport:'УЧ-000003',seat:'04C',flight:0,bio:'missing'},
- {code:'DEMO-D',name:'Миронов Иван Андреевич',passport:'УЧ-000004',seat:'16F',flight:2,bio:'missing'},
- {code:'DEMO-E',name:'Белова Мария Олеговна',passport:'УЧ-000005',seat:'18A',flight:2},
+ {code:'DEMO-D',name:'Миронов Иван Андреевич',passport:'УЧ-000004',seat:'16F',flight:2,bio:'mismatch'},
+ {code:'DEMO-E',name:'Белова Мария Олеговна',passport:'УЧ-000005',seat:'18A',flight:2,bio:'mismatch'},
  {code:'DEMO-F',name:'Громов Павел Ильич',passport:'УЧ-000006',seat:'09B',flight:1}
 ];
 const tickets=cards.filter(t=>t.bio);

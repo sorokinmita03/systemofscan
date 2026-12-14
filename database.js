@@ -10,7 +10,7 @@ function renderManual(){
  const root=$('#queue');const opened=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.code));root.replaceChildren();
  for(const t of tickets){
   const stage=access[t.code];
-  if(stage!=='profile')continue;
+  if(!['profile','review'].includes(stage))continue;
   const item=element('details','');item.dataset.code=t.code;item.open=opened.has(t.code);item.append(element('summary',t.name+' · '+stageLabel(stage)),element('pre',ticketInfo(t)));
   for(const [action,title] of [['manual_approve','Разрешить проход'],['manual_deny','Отказать']]){
    const btn=element('button',title);btn.onclick=async()=>{btn.disabled=true;try{await eventAPI(action,t.code);await reloadAccess();$('#manualmsg').textContent=t.code+' · '+(action==='manual_approve'?'Проход разрешён инспектором':'Отказ зарегистрирован')}catch(e){$('#manualmsg').textContent=e.message;btn.disabled=false}};item.append(btn);

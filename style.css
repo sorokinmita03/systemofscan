@@ -14,3 +14,4 @@
 
 .share-scanner{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:12px}.scanner-qr{display:flex;align-items:center;gap:10px;font-size:13px;color:#52719b}.scanner-qr img{display:block;width:112px;height:112px;background:white;padding:5px;border:1px solid #b8cce8;border-radius:8px;image-rendering:pixelated}@media(max-width:600px){.share-scanner{align-items:flex-start}.scanner-qr{width:100%}}
 .boarding-head{padding-top:9px;padding-bottom:9px}
+.camera-stage.face-mode .scan-frame.mismatch{border-color:#e33442;box-shadow:0 0 0 999px #05152a55,0 0 22px #e33442}.camera-stage.face-mode .scan-frame.mismatch::after{content:'Неправильная биометрия';color:#fff;font-weight:700}#scanner article.mismatch{background:#fff0f1;border:2px solid #e33442;color:#8f1722}
