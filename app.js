@@ -38,23 +38,133 @@ async function eventAPI(action,code=''){
 Object.assign(labels,{manual_ok:'Ручной контроль пройден',manual_no:'Инспектор отказал в проходе',bio:'Учебная проверка лица',denied:'Доступ запрещён',profile:'Нет биометрического профиля',rescan:'Отсканируйте талон ещё раз',allow:'Инспектор разрешил доступ',deny:'Инспектор запретил доступ',review:'Учебные профили не совпали'});
 Object.assign(reasons,{denied:'Обратитесь к инспектору.',profile:'Требуется ручной контроль. Обратитесь к инспектору.',review:'Обратитесь к инспектору.',rescan:'Разрешение изменилось.'});
 let faceCode='';
+let faceDetector;
 async function startFace(code){
- faceCode=code;const ticket=tickets.find(t=>t.code===code);
- $('#message').textContent=ticket.name+' · '+code+' · Имитация по учебному профилю. Изображение не сохраняется.';
+ faceCode=code;
+ const ticket=tickets.find(t=>t.code===code);
+ $('#message').textContent=ticket.name+' · '+code+' · Поместите лицо в рамку. Совпадение с учебным профилем имитируется.';
  $('#face').hidden=false;
+ $('#face').disabled=true;
  const token=session;
- try{const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});
- if(token!==session){media.getTracks().forEach(t=>t.stop());return}
- stream=media;const video=$('video');video.srcObject=media;video.hidden=false;await video.play()
- }catch{if(token===session)$('#message').textContent+=' Камера недоступна. Можно продолжить имитацию без видео.'}
+ try{
+  const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});
+  if(token!==session){media.getTracks().forEach(t=>t.stop());return}
+  stream=media;
+  const video=$('video');
+  video.srcObject=media;
+  $('#camera-stage').hidden=false;
+  $('#camera-stage').classList.add('face-mode');
+  await video.play();
+  $('#message').textContent='Загружается распознавание лица…';
+  if(!faceDetector){
+   faceDetector=new FaceDetection({locateFile:file=>'face_detection/'+file});
+   faceDetector.setOptions({model:'short',minDetectionConfidence:0.6});
+  }
+  faceDetector.onResults(result=>{
+   if(token!==session)return;
+   const inside=result.detections.some(d=>{
+    const box=d.boundingBox;
+    return box.xCenter>0.24&&box.xCenter<0.76&&box.yCenter>0.14&&box.yCenter<0.84&&box.width>0.1;
+   });
+   $('#scan-frame').classList.toggle('detected',inside);
+   $('#face').disabled=!inside;
+   $('#message').textContent=inside?'Лицо в рамке. Можно выполнить учебную проверку.':'Поместите лицо в рамку.';
+  });
+  async function detect(){
+   if(token!==session)return;
+   try{await faceDetector.send({image:video})}
+   catch{
+    if(token===session){$('#message').textContent='Распознавание лица недоступно. Можно продолжить учебную имитацию.';$('#face').disabled=false}
+    return;
+   }
+   if(token===session)setTimeout(detect,220);
+  }
+  detect();
+ }catch{
+  if(token===session){$('#message').textContent='Камера недоступна. Можно продолжить учебную имитацию без видео.';$('#face').disabled=false}
+ }
 }
 $('#face').onclick=()=>check(faceCode,'face');
 let pending='',busy=false,stream,session=0;
-function stop(){session++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').hidden=true;$('#camera').textContent='Включить камеру'}
-async function check(raw,action='scan'){if(busy)return;busy=true;stop();document.querySelector("#face").hidden=true;const code=/^DEMO-[A-F]$/.test(raw)?raw:boardingCode(raw);$('#pass').hidden=true;pending='';try{const result=await eventAPI(action,code);$('#decision').textContent=labels[result];$('#message').textContent=reasons[result]||'';if(result==='bio')startFace(code);if(result==='ready'){pending=code;$('#pass').hidden=false}}catch(e){$('#decision').textContent='Проверка недоступна';$('#message').textContent=e.message}finally{busy=false}}
+function stop(){
+ session++;
+ stream?.getTracks().forEach(t=>t.stop());
+ stream=null;
+ $('video').srcObject=null;
+ $('#camera-stage').hidden=true;
+ $('#camera-stage').classList.remove('face-mode');
+ $('#scan-frame').classList.remove('detected');
+ $('#camera').textContent='Включить камеру';
+}
+async function check(raw,action='scan'){
+ if(busy)return;
+ busy=true;
+ stop();
+ $('#face').hidden=true;
+ const code=/^DEMO-[A-F]$/.test(raw)?raw:boardingCode(raw);
+ $('#pass').hidden=true;
+ pending='';
+ try{
+  const result=await eventAPI(action,code);
+  $('#decision').textContent=labels[result];
+  $('#message').textContent=reasons[result]||'';
+  if(result==='bio')startFace(code);
+  if(result==='ready'){pending=code;$('#pass').hidden=false}
+ }catch(e){
+  $('#decision').textContent='Проверка недоступна';
+  $('#message').textContent=e.message;
+ }finally{busy=false}
+}
 $('form').onsubmit=e=>{e.preventDefault();check($('#code').value.trim().toUpperCase())};
 $('#pass').onclick=()=>check(pending,'pass');
-$('#camera').onclick=async()=>{if(busy)return;if(stream){stop();return}const id=++session;try{const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(id!==session){media.getTracks().forEach(t=>t.stop());return}stream=media;const v=$('video');v.srcObject=media;v.hidden=false;await v.play();$('#camera').textContent='Остановить камеру';const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});async function frame(){if(session!==id)return;if(v.readyState>=2){c.width=Math.min(v.videoWidth,1280);c.height=Math.round(v.videoHeight*c.width/v.videoWidth);ctx.drawImage(v,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height);try{const results=await ZXingWASM.readBarcodes(pixels,{formats:['PDF417'],tryHarder:true});if(results.length){check(results[0].text);return}}catch(e){stop();$('#message').textContent='Не удалось запустить распознавание PDF417. Обновите страницу.';return}}setTimeout(frame,300)}frame()}catch{stop();$('#message').textContent='Откройте страницу по HTTPS и разрешите доступ к камере. Можно ввести код вручную.'}};
+$('#camera').onclick=async()=>{
+ if(busy)return;
+ if(stream){stop();return}
+ const id=++session;
+ try{
+  const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  if(id!==session){media.getTracks().forEach(t=>t.stop());return}
+  stream=media;
+  const video=$('video');
+  video.srcObject=media;
+  $('#camera-stage').hidden=false;
+  await video.play();
+  $('#camera').textContent='Остановить камеру';
+  const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
+  async function frame(){
+   if(session!==id)return;
+   if(video.readyState>=2){
+    canvas.width=Math.min(video.videoWidth,1280);
+    canvas.height=Math.round(video.videoHeight*canvas.width/video.videoWidth);
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    try{
+     const results=await ZXingWASM.readBarcodes(context.getImageData(0,0,canvas.width,canvas.height),{formats:['PDF417'],tryHarder:true});
+     const result=results.find(item=>{
+      const points=Object.values(item.position);
+      const x=points.reduce((sum,point)=>sum+point.x,0)/4/canvas.width;
+      const y=points.reduce((sum,point)=>sum+point.y,0)/4/canvas.height;
+      return x>0.09&&x<0.91&&y>0.3&&y<0.7;
+     });
+     if(result&&session===id){
+      $('#scan-frame').classList.add('detected');
+      await new Promise(resolve=>setTimeout(resolve,450));
+      if(session===id)check(result.text);
+      return;
+     }
+    }catch{
+     stop();
+     $('#message').textContent='Не удалось запустить распознавание PDF417. Обновите страницу.';
+     return;
+    }
+   }
+   if(session===id)setTimeout(frame,250);
+  }
+  frame();
+ }catch{
+  stop();
+  $('#message').textContent='Откройте страницу по HTTPS и разрешите доступ к камере. Можно ввести код вручную.';
+ }
+};
 let refreshing=false;
 async function refresh(){if($('#inspector').hidden||refreshing)return;refreshing=true;try{const events=await eventAPI('list');$('#log').replaceChildren();for(const e of events){const row=document.createElement('div');row.className='row';for(const val of [new Date(e.at).toLocaleTimeString('ru'),e.code,labels[e.status]]){const el=document.createElement('span');el.textContent=val;row.append(el)}$('#log').append(row)}$('#sync').textContent=events.length?'Обновлено в '+new Date().toLocaleTimeString('ru'):'Пока нет событий. Отсканируйте карточку.'}catch(e){$('#sync').textContent=e.message}finally{refreshing=false}}
 function route(){stop();const manual=location.hash==='#manual';const inspect=manual||location.hash==='#inspector';if(manual){$('#manual').hidden=false;$('#review').setAttribute('aria-expanded','true')}$('#scanner').hidden=inspect||manual;$('#inspector').hidden=!inspect;refresh()}
