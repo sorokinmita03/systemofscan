@@ -168,7 +168,12 @@ $('#camera').onclick=async()=>{
 let refreshing=false;
 async function refresh(){if($('#inspector').hidden||refreshing)return;refreshing=true;try{const events=await eventAPI('list');$('#log').replaceChildren();for(const e of events){const row=document.createElement('div');row.className='row';for(const val of [new Date(e.at).toLocaleTimeString('ru'),e.code,labels[e.status]]){const el=document.createElement('span');el.textContent=val;row.append(el)}$('#log').append(row)}$('#sync').textContent=events.length?'Обновлено в '+new Date().toLocaleTimeString('ru'):'Пока нет событий. Отсканируйте карточку.'}catch(e){$('#sync').textContent=e.message}finally{refreshing=false}}
 function route(){stop();const manual=location.hash==='#manual';const inspect=manual||location.hash==='#inspector';if(manual){$('#manual').hidden=false;$('#review').setAttribute('aria-expanded','true')}$('#scanner').hidden=inspect||manual;$('#inspector').hidden=!inspect;refresh()}
-$('#copy').onclick=async()=>{const link=new URL(location.href);link.hash='scanner';try{await navigator.clipboard.writeText(link.href);$('#copy').textContent='Ссылка скопирована'}catch{prompt('Ссылка на сканер',link.href)}};
+function scannerLink(){const link=new URL(location.href);link.hash='scanner';return link.href}
+const scannerQR=qrcode(0,'M');
+scannerQR.addData(scannerLink());
+scannerQR.make();
+$('#share-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(scannerQR.createSvgTag(4,4));
+$('#copy').onclick=async()=>{const link=scannerLink();try{await navigator.clipboard.writeText(link);$('#copy').textContent='Ссылка скопирована'}catch{prompt('Ссылка на сканер',link)}};
 $('#review').onclick=()=>{const panel=$('#manual');panel.hidden=!panel.hidden;$('#review').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)reloadAccess()};
 $('#fresh').onclick=async()=>{
  if(!confirm('Очистить журнал и результаты всех проверок этой сессии?'))return;
