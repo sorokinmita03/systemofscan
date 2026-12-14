@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Учебные посадочные талоны</title><link rel="stylesheet" href="style.css?v=blue-1">
+<title>Учебные посадочные талоны</title><link rel="stylesheet" href="style.css?v=ticket-2">
 </head>
-<body><main class="cards-page"><header class="site-header"><div class="site-brand"><img src="brand-logo.svg" alt=""><img src="vector-logo.svg" alt=""><span>Контроль выхода</span></div><small>Учебная линия</small></header><h1>Учебные посадочные талоны</h1><p>Покажите штрихкод PDF417 с экрана или распечатайте лист.</p><div class="cards"></div><button onclick="window.print()">Печать талонов</button></main>
-<script src="catalog.js?v=blue-1"></script>
+<body><main class="cards-page"><header class="site-header"><div class="site-brand"><img src="brand-logo.svg" alt=""><img src="aga-logo.svg" alt=""><span>Контроль входа в перевозочный сектор</span></div><small>Учебная линия</small></header><h1>Учебные посадочные талоны</h1><p>Покажите штрихкод PDF417 с экрана или распечатайте лист.</p><div class="cards"></div><button onclick="window.print()">Печать талонов</button></main>
+<script src="catalog.js?v=ticket-2"></script>
 <script>
 function field(label,value,featured=false){
  const cell=document.createElement('div');cell.className=featured?'ticket-field featured':'ticket-field';
@@ -17,17 +17,17 @@ for(const t of [...cards].sort((a,b)=>a.flight-b.flight)){
  const f=flights[t.flight],ticket=document.createElement('section');ticket.className='boarding-card';
  const bar=document.createElement('div');bar.className='boarding-head';
  const brands=document.createElement('div');brands.className='ticket-brands';
- for(const source of ['brand-logo.svg','vector-logo.svg']){const logo=new Image();logo.src=source;logo.alt='';brands.append(logo)}
+ for(const source of ['brand-logo.svg','aga-logo.svg']){const logo=new Image();logo.src=source;logo.alt='';brands.append(logo)}
  const heading=document.createElement('div');heading.innerHTML='<strong>ПОСАДОЧНЫЙ ТАЛОН</strong><span>BOARDING PASS · УЧЕБНЫЙ ОБРАЗЕЦ</span>';
  bar.append(brands,heading);
  const body=document.createElement('div');body.className='ticket-body';
  const main=document.createElement('div');main.className='ticket-main';
- main.append(field('ПАССАЖИР / PASSENGER',t.name),field('МАРШРУТ / ROUTE',f.route));
+ const rail=document.createElement('div');rail.className='ticket-barcode-rail'; const info=document.createElement('div');info.className='ticket-info'; info.append(field('ПАССАЖИР / PASSENGER',t.name),field('МАРШРУТ / ROUTE',f.route));
  const grid=document.createElement('div');grid.className='ticket-grid';
  for(const item of [['РЕЙС / FLIGHT',f.number],['ДАТА И ВРЕМЯ ВЫЛЕТА',f.departure],['ВЫХОД / GATE',f.gate],['МЕСТО / SEAT',t.seat],['САМОЛЁТ',f.aircraft],['ДОКУМЕНТ',t.passport]])grid.append(field(...item));
- main.append(grid);
- const barcode=new Image();barcode.className='boarding-barcode';barcode.src=t.code.slice(-1)+'.svg?v=blue-1';barcode.alt='PDF417 талона '+t.code;main.append(barcode);
- const number=document.createElement('div');number.className='ticket-number';number.textContent='ТАЛОН '+t.code+' · ЭЛЕКТРОННАЯ РЕГИСТРАЦИЯ';main.append(number);
+ info.append(grid);
+ const barcode=new Image();barcode.className='boarding-barcode';barcode.src=t.code.slice(-1)+'.svg?v=ticket-2';barcode.alt='PDF417 талона '+t.code;rail.append(barcode);
+ const number=document.createElement('div');number.className='ticket-number';number.textContent='ТАЛОН '+t.code+' · ЭЛЕКТРОННАЯ РЕГИСТРАЦИЯ';info.append(number);main.append(rail,info);
  const stub=document.createElement('aside');stub.className='ticket-stub';
  const stubTitle=document.createElement('strong');stubTitle.textContent='ПОСАДОЧНЫЙ ТАЛОН';stub.append(stubTitle);
  for(const item of [['ПАССАЖИР',t.name],['МАРШРУТ',f.route],['РЕЙС',f.number],['ВЫЛЕТ',f.departure],['ВЫХОД',f.gate],['МЕСТО',t.seat]])stub.append(field(...item));

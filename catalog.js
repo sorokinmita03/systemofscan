@@ -1,7 +1,7 @@
 const flights=[
- {number:'УЧ-101',route:'Москва → Казань',departure:'15 декабря · 10:40 МСК',gate:'B12',aircraft:'Airbus A320'},
- {number:'УЧ-204',route:'Москва → Сочи',departure:'15 декабря · 14:15 МСК',gate:'B08',aircraft:'Boeing 737-800'},
- {number:'УЧ-307',route:'Москва → Пермь',departure:'15 декабря · 17:30 МСК',gate:'B04',aircraft:'Airbus A321'}
+ {number:'УЧ-101',route:'Москва, Шереметьево, терминал B (SVO) → Казань (KZN)',departure:'15 декабря · 10:40 МСК',gate:'B12',aircraft:'Airbus A320'},
+ {number:'УЧ-204',route:'Москва, Шереметьево, терминал B (SVO) → Сочи (AER)',departure:'15 декабря · 14:15 МСК',gate:'B08',aircraft:'Boeing 737-800'},
+ {number:'УЧ-307',route:'Москва, Шереметьево, терминал B (SVO) → Пермь (PEE)',departure:'15 декабря · 17:30 МСК',gate:'B04',aircraft:'Airbus A321'}
 ];
 const cards=[
  {code:'DEMO-A',name:'Соколова Анна Павловна',passport:'УЧ-000001',seat:'12A',flight:0,bio:'match'},
