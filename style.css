@@ -10,4 +10,4 @@
 
 @page{size:A4 landscape;margin:10mm}
 .ticket-identity{display:flex;align-items:center;gap:14px;min-width:0}.boarding-head .ticket-identity{flex-direction:row;text-align:left}.boarding-head .ticket-identity .ticket-brands{flex:none}
-.ticket-identity .academy-wordmark{display:block;width:185px;height:auto;max-height:68px;object-fit:contain}\n
+.ticket-identity .academy-wordmark{display:block;width:35px;height:35px;object-fit:contain}\n
