@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Учебные посадочные талоны</title><link rel="stylesheet" href="style.css"><main><h1>Учебные посадочные талоны</h1><p>Покажите штрихкод PDF417 с экрана или распечатайте лист.</p><div class="cards"></div><button onclick="window.print()">Печать</button></main><script src="catalog.js"></script><script>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Учебные посадочные талоны</title><link rel="stylesheet" href="style.css?v=pdf417-2"><main><h1>Учебные посадочные талоны</h1><p>Покажите штрихкод PDF417 с экрана или распечатайте лист.</p><div class="cards"></div><button onclick="window.print()">Печать</button></main><script src="catalog.js?v=pdf417-2"></script><script>
 for(const t of [...cards].sort((a,b)=>a.flight-b.flight)){
  const f=flights[t.flight],el=document.createElement('section');el.className='boarding-card';
  const header=document.createElement('div');header.className='boarding-head';header.innerHTML='<strong>ПОСАДОЧНЫЙ ТАЛОН</strong><span>УЧЕБНЫЙ ОБРАЗЕЦ · BOARDING PASS</span>';
@@ -6,8 +6,9 @@ for(const t of [...cards].sort((a,b)=>a.flight-b.flight)){
  const name=document.createElement('div');name.className='boarding-name';name.textContent=t.name;
  const fields=document.createElement('div');fields.className='boarding-fields';
  for(const [label,value] of [['РЕЙС',f.number],['ВЫЛЕТ',f.departure],['ВЫХОД',f.gate],['МЕСТО',t.seat],['САМОЛЁТ',f.aircraft],['ТАЛОН',t.code]]){const box=document.createElement('div');const caption=document.createElement('small');caption.textContent=label;const detail=document.createElement('strong');detail.textContent=value;box.append(caption,detail);fields.append(box)}
- const image=new Image();image.src=t.code.slice(-1)+'.svg';image.alt='Штрихкод PDF417 талона '+t.code;image.className='boarding-barcode';
+ const image=new Image();image.src=t.code.slice(-1)+'.svg?v=pdf417-2';image.alt='Штрихкод PDF417 талона '+t.code;image.className='boarding-barcode';
  const foot=document.createElement('div');foot.className='boarding-foot';foot.textContent='ДЕМОНСТРАЦИЯ · НЕ ДЕЙСТВИТЕЛЕН ДЛЯ ПЕРЕЛЁТА';
  el.append(header,route,name,fields,image,foot);document.querySelector('.cards').append(el)
 }
 </script></html>
+
