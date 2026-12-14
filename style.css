@@ -9,4 +9,5 @@
 @media print{.cards{overflow:visible}.boarding-card{width:100%;margin-bottom:10px}.ticket-body{grid-template-columns:minmax(0,1fr) 210px}.ticket-main{grid-template-columns:160px minmax(0,1fr)}}
 
 @page{size:A4 landscape;margin:10mm}
-.ticket-identity{display:flex;align-items:center;gap:14px;min-width:0}.ticket-identity .academy-name{font-family:Gotham,'Century Gothic',Arial,sans-serif;font-size:15px;font-weight:700;line-height:1.15;letter-spacing:.055em;text-transform:uppercase;max-width:290px}.boarding-head .ticket-identity{flex-direction:row;text-align:left}.boarding-head .ticket-identity .ticket-brands{flex:none}
+.ticket-identity{display:flex;align-items:center;gap:14px;min-width:0}.boarding-head .ticket-identity{flex-direction:row;text-align:left}.boarding-head .ticket-identity .ticket-brands{flex:none}
+.ticket-identity .academy-wordmark{display:block;width:185px;height:auto;max-height:68px;object-fit:contain}\n
