@@ -44,11 +44,11 @@ async function startFace(code){
  faceCode=code;
  const ticket=tickets.find(t=>t.code===code);
  $('#message').textContent=ticket.name+' · '+code+' · Поместите лицо в рамку. Совпадение с учебным профилем имитируется.';
- $('#face').hidden=false;
+ $('#face').hidden=true;
  $('#face').disabled=true;
  $('#face').textContent=ticket.bio==='mismatch'?'Передать на ручную проверку':'Имитировать проверку лица';
  const token=session;
- let mismatchReported=false;
+ let faceReported=false;
  try{
   const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});
   if(token!==session){media.getTracks().forEach(t=>t.stop());return}
@@ -64,37 +64,38 @@ async function startFace(code){
    faceDetector.setOptions({model:'short',minDetectionConfidence:0.6});
   }
   faceDetector.onResults(result=>{
-   if(token!==session||mismatchReported)return;
+   if(token!==session||faceReported)return;
    const inside=result.detections.some(d=>{
     const box=d.boundingBox;
     return box.xCenter>0.24&&box.xCenter<0.76&&box.yCenter>0.14&&box.yCenter<0.84&&box.width>0.1;
    });
-   if(inside&&ticket.bio==='mismatch'){
-    mismatchReported=true;
-    $('#scan-frame').classList.add('mismatch');
-    $('#scanner article').classList.add('mismatch');
-    $('#decision').textContent=labels.review;
-    $('#message').textContent=reasons.review;
-    $('#face').disabled=false;
-    setTimeout(()=>{if(token===session)check(code,'face')},1300);
-   }else{
-    $('#scan-frame').classList.toggle('detected',inside);
-    $('#face').disabled=!inside;
-    $('#message').textContent=inside?'Лицо в рамке. Можно выполнить учебную проверку.':'Поместите лицо в рамку.';
-   }
+   if(inside){
+    faceReported=true;
+    if(ticket.bio==='mismatch'){
+     $('#scan-frame').classList.add('mismatch');
+     $('#scanner article').classList.add('mismatch');
+     $('#decision').textContent=labels.review;
+     $('#message').textContent=reasons.review;
+    }else{
+     $('#scan-frame').classList.add('detected');
+     $('#decision').textContent='Лицо обнаружено';
+     $('#message').textContent='Лицо в рамке. Учебная проверка выполняется автоматически…';
+    }
+    setTimeout(()=>{if(token===session)check(code,'face')},ticket.bio==='mismatch'?1300:700);
+   }else $('#message').textContent='Поместите лицо в рамку.';
   });
   async function detect(){
-   if(token!==session)return;
+   if(token!==session||faceReported)return;
    try{await faceDetector.send({image:video})}
    catch{
-    if(token===session){$('#message').textContent='Распознавание лица недоступно. Можно продолжить учебную имитацию.';$('#face').disabled=false}
+    if(token===session&&!faceReported){$('#message').textContent='Распознавание лица недоступно. Можно продолжить учебную имитацию.';$('#face').hidden=false;$('#face').disabled=false}
     return;
    }
-   if(token===session)setTimeout(detect,220);
+   if(token===session&&!faceReported)setTimeout(detect,220);
   }
   detect();
  }catch{
-  if(token===session){$('#message').textContent='Камера недоступна. Можно продолжить учебную имитацию без видео.';$('#face').disabled=false}
+  if(token===session){$('#message').textContent='Камера недоступна. Можно продолжить учебную имитацию без видео.';$('#face').hidden=false;$('#face').disabled=false}
  }
 }
 $('#face').onclick=()=>check(faceCode,'face');
